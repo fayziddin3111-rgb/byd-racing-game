@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BYD Song Plus Racing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial}
+canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;color:white;
+background:#0009;padding:12px;border-radius:12px;z-index:2}
+#controls{position:fixed;bottom:25px;width:100%;
+display:flex;justify-content:space-between;padding:20px;z-index:3}
+button{width:75px;height:75px;border:0;border-radius:50%;
+background:#ffffffbb;font-size:30px;font-weight:bold}
+#gas{background:#22bb66cc;color:white}
+</style>
+</head>
+<body>
+<div id="hud">BYD SONG PLUS<br>Скорость: <span id="speed">0</span> км/ч</div>
+<div id="controls">
+<div><button id="left">←</button>
+<button id="right">→</button></div>
+<button id="gas">↑</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87ceeb);
+scene.fog=new THREE.Fog(0x87ceeb,35,150);
+
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+camera.position.set(0,5,11);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x667755,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(-5,12,8);
+scene.add(sun);
+
+function box(w,h,d,color,x,y,z){
+const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+new THREE.MeshStandardMaterial({color,roughness:.65}));
+m.position.set(x,y,z);scene.add(m);return m;
+}
+
+// Земля и дорога
+box(300,.2,300,0x397d37,0,-.3,-50);
+box(12,.15,300,0x292929,0,-.12,-50);
+
+// Разметка
+for(let z=10;z>-200;z-=9){
+box(.18,.04,4,0xffffff,0,-.02,z);
+}
+
+// Машина
+const car=new THREE.Group();
+scene.add(car);
+box(2,.55,4,0x1768bb,0,.75,0).parent.remove(
+box(2,.55,4,0x1768bb,0,.75,0));
+const body=new THREE.Mesh(
+new THREE.BoxGeometry(2,.65,4),
+new THREE.MeshStandardMaterial({color:0x1768bb,metalness:.65,roughness:.3}));
+body.position.y=.75;car.add(body);
+
+const cabin=new THREE.Mesh(
+new THREE.BoxGeometry(1.65,.8,2),
+new THREE.MeshStandardMaterial({color:0x182c40,metalness:.4,roughness:.2}));
+cabin.position.set(0,1.42,-.1);car.add(cabin);
+
+for(let x of [-.9,.9]){
+for(let z of [-1.25,1.25]){
+const wheel=new THREE.Mesh(
+new THREE.CylinderGeometry(.38,.38,.22,24),
+new THREE.MeshStandardMaterial({color:0x111111}));
+wheel.rotation.z=Math.PI/2;
+wheel.position.set(x,.4,z);car.add(wheel);
+}}
+car.position.set(0,0,4);
+
+// Здания
+for(let i=0;i<55;i++){
+let z=-i*5-10;
+for(let side of [-1,1]){
+let h=5+Math.random()*15;
+let b=box(5,h,4,
+[0xc5c6c9,0x9aa9b5,0xd6c8a8][i%3],
+side*(12+Math.random()*8),h/2-.2,z);
+}
+}
+
+// Деревья
+for(let i=0;i<45;i++){
+for(let side of [-1,1]){
+let z=-i*7;
+box(.5,2,.5,0x69452b,side*9,.8,z);
+const tree=new THREE.Mesh(
+new THREE.ConeGeometry(1.5,3,8),
+new THREE.MeshStandardMaterial({color:0x176d29}));
+tree.position.set(side*9,3,z);scene.add(tree);
+}}
+
+// Управление
+let steer=0,gas=false,speed=0;
+const left=document.getElementById('left');
+const right=document.getElementById('right');
+const pedal=document.getElementById('gas');
+
+function hold(el,fn){
+el.addEventListener('touchstart',e=>{e.preventDefault();fn(true)});
+el.addEventListener('touchend',()=>fn(false));
+el.addEventListener('mousedown',()=>fn(true));
+el.addEventListener('mouseup',()=>fn(false));
+}
+hold(left,v=>steer=v?-1:0);
+hold(right,v=>steer=v?1:0);
+hold(pedal,v=>gas=v);
+
+function animate(){
+requestAnimationFrame(animate);
+speed+=( (gas?100:0)-speed)*.025;
+car.position.x+=steer*.11;
+car.position.x=Math.max(-4,Math.min(4,car.position.x));
+car.rotation.z=-steer*.08;
+camera.position.x+=(car.position.x*.55-camera.position.x)*.08;
+camera.lookAt(car.position.x,1,-5);
+document.getElementById('speed').textContent=Math.round(speed);
+renderer.render(scene,camera);
+}
+animate();
+
+onresize=()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+};
+</script>
+</body>
+</html>
